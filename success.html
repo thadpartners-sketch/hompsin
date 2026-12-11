@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>결제 확인 | 홈피신</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<link rel="stylesheet" href="assets/pay.css">
+<script src="assets/pay-config.js"></script>
+</head>
+<body>
+<header class="hd"><a class="logo" href="./"><b>홈피신<i></i></b><small>by THAD</small></a></header>
+<main>
+  <h1 id="ttl">결제를 확인하고 있습니다</h1>
+  <p class="lead" id="sub">잠시만 기다려 주세요. 이 화면을 닫지 마세요.</p>
+  <p class="test" id="testNote" hidden>테스트 결제입니다. 실제로 돈이 나가지 않았습니다.</p>
+  <section class="card">
+    <dl class="rows">
+      <dt>요금제</dt><dd id="rPlan">-</dd>
+      <dt>결제 금액</dt><dd id="rAmt">-</dd>
+      <dt>주문번호</dt><dd id="rOrder">-</dd>
+    </dl>
+  </section>
+  <a class="btn line" href="./">홈피신 처음으로</a>
+</main>
+<footer class="ft">티에이치애드(THAD) · 대표 전준혁 · 사업자등록번호 325-17-02720 · thad@thad.co.kr</footer>
+<script>
+(function(){
+  var P=window.HPS_PAY,$=function(id){return document.getElementById(id)};
+  var q=new URLSearchParams(location.search),paymentKey=q.get('paymentKey'),orderId=q.get('orderId'),amount=Number(q.get('amount'));
+  var o=null;try{o=JSON.parse(sessionStorage.getItem('hps_order')||'null')}catch(e){}
+  function fail(code,msg){location.replace('fail.html?code='+encodeURIComponent(code)+'&message='+encodeURIComponent(msg))}
+  // 토스가 돌려준 금액·주문번호가 우리가 결제창에 넘긴 것과 같은지 먼저 본다. 다르면 승인하지 않는다.
+  if(!P||!paymentKey||!orderId||!o||o.orderId!==orderId||!P.PLANS[o.plan]||P.PLANS[o.plan].amount!==amount||o.amount!==amount){
+    fail('HPS_MISMATCH','결제 정보가 맞지 않아 승인하지 않았습니다. 돈은 나가지 않았습니다.');return;
+  }
+  var won=function(n){return n.toLocaleString('ko-KR')+'원'};
+  $('rPlan').textContent=P.PLANS[o.plan].name;$('rAmt').textContent=won(amount);$('rOrder').textContent=orderId;
+  if(P.isTest())$('testNote').hidden=false;
+  function done(){
+    $('ttl').textContent='결제가 완료되었습니다';
+    $('sub').textContent='감사합니다. 남겨 주신 연락처로 곧 연락드리겠습니다.';
+    try{sessionStorage.removeItem('hps_order')}catch(e){}
+    if(!P.isTest())(window.dataLayer=window.dataLayer||[]).push({event:'purchase',brand:'홈피신',transaction_id:orderId,value:amount,currency:'KRW',plan:o.plan});
+  }
+  if(!P.CONFIRM_URL){
+    // 승인 서버가 아직 없다. 테스트 키일 때만 여기까지 온다(라이브 키면 pay-config 가 결제 버튼을 켜지 않음).
+    $('ttl').textContent='테스트 결제 인증까지 확인했습니다';
+    $('sub').textContent='승인 서버가 아직 연결되지 않아 결제 승인 단계는 건너뛰었습니다. 실제 결제는 없습니다.';
+    try{sessionStorage.removeItem('hps_order')}catch(e){}
+    return;
+  }
+  // 승인 서버로 보낸다. text/plain 으로 보내 사전 요청(preflight) 없이 다른 주소로 보낼 수 있게 한다.
+  fetch(P.CONFIRM_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({paymentKey:paymentKey,orderId:orderId,amount:amount,plan:o.plan,name:o.name,tel:o.tel,biz:o.biz,page:location.origin})})
+    .then(function(r){return r.json()})
+    .then(function(j){if(j&&j.ok)done();else fail((j&&j.code)||'HPS_CONFIRM',(j&&j.message)||'결제 승인에 실패했습니다.')})
+    .catch(function(){fail('HPS_NETWORK','결제 승인 확인 중 연결이 끊겼습니다. 결제가 됐는지 저희가 확인해 연락드리겠습니다.')});
+})();
+</script>
+</body>
+</html>

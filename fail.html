@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>결제가 끝나지 않았습니다 | 홈피신</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<link rel="stylesheet" href="assets/pay.css">
+</head>
+<body>
+<header class="hd"><a class="logo" href="./"><b>홈피신<i></i></b><small>by THAD</small></a></header>
+<main>
+  <h1>결제가 끝나지 않았습니다</h1>
+  <p class="lead" id="why">결제를 취소하셨거나 중간에 문제가 생겼습니다.</p>
+  <section class="card">
+    <dl class="rows"><dt>사유</dt><dd id="msg">-</dd><dt>코드</dt><dd id="code">-</dd></dl>
+  </section>
+  <a class="btn" href="pay.html">다시 결제하기</a>
+  <a class="btn line" href="./#contact">상담 신청으로 남기기</a>
+</main>
+<footer class="ft">티에이치애드(THAD) · 대표 전준혁 · 사업자등록번호 325-17-02720 · thad@thad.co.kr</footer>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search);
+  document.getElementById('msg').textContent=(q.get('message')||'알 수 없음').slice(0,200);
+  document.getElementById('code').textContent=(q.get('code')||'-').slice(0,60);
+  try{var o=JSON.parse(sessionStorage.getItem('hps_order')||'null');if(o&&o.plan)document.querySelector('a[href="pay.html"]').href='pay.html?plan='+encodeURIComponent(o.plan)}catch(e){}
+})();
+</script>
+</body>
+</html>
